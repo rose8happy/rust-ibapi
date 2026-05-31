@@ -19,21 +19,27 @@ env:
   RUST_LOG: info
 
 jobs:
-  # Single job that runs all checks for each feature set
+  # Single job that runs all checks for each supported feature set
   ci:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        feature: [sync, async]
-    name: CI ${{ matrix.feature }}
+        include:
+          - name: async-default
+            cargo_args: ""
+          - name: sync-only
+            cargo_args: "--no-default-features --features sync"
+          - name: all-features
+            cargo_args: "--all-features"
+    name: CI ${{ matrix.name }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@1.95.0
+        uses: dtolnay/rust-toolchain@1.96.0
         with:
           components: rustfmt, clippy
 
@@ -41,7 +47,7 @@ jobs:
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
         with:
-          key: ${{ matrix.feature }}
+          key: ${{ matrix.name }}
           cache-on-failure: true
           # Cache target directory for each feature set separately
           cache-targets: true
@@ -54,27 +60,27 @@ jobs:
 
       # Build with optimizations for faster subsequent steps
       - name: Build
-        run: cargo build --features ${{ matrix.feature }}
+        run: cargo build ${{ matrix.cargo_args }}
 
       # Run clippy before tests to catch issues early
       - name: Run clippy
-        run: cargo clippy --all-targets --features ${{ matrix.feature }} -- -D warnings
+        run: cargo clippy --all-targets ${{ matrix.cargo_args }} -- -D warnings
 
       # Run tests
       - name: Run tests
-        run: cargo test --features ${{ matrix.feature }}
+        run: cargo test ${{ matrix.cargo_args }}
 
       # Build examples (only if previous steps pass)
       - name: Build examples
-        run: cargo build --examples --features ${{ matrix.feature }}
+        run: cargo build --examples ${{ matrix.cargo_args }}
 
       # Build documentation
       - name: Build documentation
-        run: cargo doc --no-deps --features ${{ matrix.feature }}
+        run: cargo doc --no-deps ${{ matrix.cargo_args }}
 
       # Check that benches compile (if any exist)
       - name: Check benches compile
-        run: cargo check --benches --features ${{ matrix.feature }} || true
+        run: cargo check --benches ${{ matrix.cargo_args }} || true
 
   # Separate minimal job for basic checks that don't need feature matrix
   basic-checks:
@@ -86,7 +92,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@1.95.0
+        uses: dtolnay/rust-toolchain@1.96.0
 
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
@@ -97,9 +103,15 @@ jobs:
       - name: Check Cargo.toml
         run: |
           cargo metadata --format-version 1 > /dev/null
-          
+
       # Audit dependencies for security vulnerabilities
-      - name: Security audit
-        run: |
-          cargo install cargo-audit || true
-          cargo audit || true
+      - name: Install supply-chain tools
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit,cargo-deny
+
+      - name: Run security audit
+        run: cargo audit
+
+      - name: Run dependency policy checks
+        run: cargo deny check

@@ -22,8 +22,10 @@
 //! Connect to TWS / IB Gateway and place a market order:
 //!
 //! ```no_run
+//! #[cfg(feature = "async")]
 //! use ibapi::prelude::*;
 //!
+//! #[cfg(feature = "async")]
 //! #[tokio::main]
 //! async fn main() {
 //!     let client = Client::connect("127.0.0.1:4002", 100)
@@ -39,6 +41,19 @@
 //!         .await
 //!         .expect("order submission failed");
 //!     println!("submitted order id: {order_id}");
+//! }
+//!
+//! #[cfg(all(feature = "sync", not(feature = "async")))]
+//! fn main() -> Result<(), ibapi::Error> {
+//!     use ibapi::client::blocking::Client;
+//!     use ibapi::prelude::*;
+//!
+//!     let client = Client::connect("127.0.0.1:4002", 100)?;
+//!     let contract = Contract::stock("AAPL").build();
+//!     let order_id = client.order(&contract).buy(100).market().submit()?;
+//!     println!("submitted order id: {order_id}");
+//!
+//!     Ok(())
 //! }
 //! ```
 //!
@@ -91,9 +106,12 @@ pub(crate) mod connection;
 /// # Example
 ///
 /// ```no_run
+/// #[cfg(feature = "async")]
 /// use ibapi::{Client, StartupMessage};
+/// #[cfg(feature = "async")]
 /// use std::sync::{Arc, Mutex};
 ///
+/// #[cfg(feature = "async")]
 /// #[tokio::main]
 /// async fn main() {
 ///     let order_ids = Arc::new(Mutex::new(Vec::new()));
@@ -107,6 +125,27 @@ pub(crate) mod connection;
 ///         })
 ///         .connect()
 ///         .await
+///         .expect("connection failed");
+///
+///     println!("Received {} startup open-orders", order_ids.lock().unwrap().len());
+///     drop(client);
+/// }
+///
+/// #[cfg(all(feature = "sync", not(feature = "async")))]
+/// fn main() {
+///     use ibapi::{client::blocking::Client, StartupMessage};
+///     use std::sync::{Arc, Mutex};
+///
+///     let order_ids = Arc::new(Mutex::new(Vec::new()));
+///     let order_ids_clone = order_ids.clone();
+///
+///     let client = Client::builder()
+///         .address("127.0.0.1:4002")
+///         .client_id(100)
+///         .startup_callback(move |msg| if let StartupMessage::OpenOrder(o) = msg {
+///             order_ids_clone.lock().unwrap().push(o.order_id);
+///         })
+///         .connect()
 ///         .expect("connection failed");
 ///
 ///     println!("Received {} startup open-orders", order_ids.lock().unwrap().len());

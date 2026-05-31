@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # Coverage runs on nightly (not the pinned 1.95.0 toolchain used by
+      # Coverage runs on nightly (not the pinned 1.96.0 toolchain used by
       # build/test/CI) so doc-tests can be instrumented. rustdoc's
       # --persist-doctests sits behind -Z unstable-options; without it the
       # report misses every `# Examples` block AND inserts phantom uncovered
@@ -30,7 +30,7 @@ jobs:
         with:
           tool: cargo-llvm-cov
       - name: Generate coverage (sync + async + doctests, merged)
-        # `+nightly` overrides rust-toolchain.toml (pinned to stable 1.95.0).
+        # `+nightly` overrides rust-toolchain.toml (pinned to stable 1.96.0).
         # Without it, rustdoc rejects `-Z unstable-options --persist-doctests`.
         # Mirrors `just cover`.
         run: |

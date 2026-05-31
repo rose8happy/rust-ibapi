@@ -8,14 +8,14 @@ This directory contains the GitHub Actions workflows for the rust-ibapi project.
 The main CI workflow that runs on every push and pull request to the main branch. It includes:
 
 #### Test Job
-- **Matrix**: Tests both `sync` and `async` features
+- **Matrix**: Tests default async, true sync-only, and all-features configurations
 - **Steps**:
   - Build the library with appropriate features
   - Run all tests
   - Build all examples to ensure they compile
 
 #### Clippy Job
-- **Matrix**: Runs clippy for both `sync` and `async` features
+- **Matrix**: Runs clippy for default async, true sync-only, and all-features configurations
 - **Steps**:
   - Runs clippy with warnings as errors (`-D warnings`)
   - Checks all targets including tests and examples
@@ -25,32 +25,39 @@ The main CI workflow that runs on every push and pull request to the main branch
 - Checks that all code is properly formatted with `cargo fmt`
 
 #### Documentation Job
-- **Matrix**: Builds docs for both `sync` and `async` features
+- **Matrix**: Builds docs for default async, true sync-only, and all-features configurations
 - Ensures documentation compiles without errors
 
 ### coverage.yml
 Runs after successful CI workflow completion:
 - Generates code coverage for both `sync` and `async` features
-- Uses cargo-tarpaulin for coverage measurement
+- Uses cargo-llvm-cov for coverage measurement
 - Uploads results to Coveralls in parallel
 - Merges coverage from both feature sets
 
 ## Feature Testing
 
-The workflows test both feature configurations:
+The main CI workflow tests these feature configurations:
 
-1. **Sync**:
+1. **Default async**:
    ```bash
-   cargo build --features sync
-   cargo test --features sync
-   cargo build --examples --features sync
+   cargo build
+   cargo test
+   cargo build --examples
    ```
 
-2. **Async**:
+2. **Sync only**:
    ```bash
-   cargo build --features async
-   cargo test --features async
-   cargo build --examples --features async
+   cargo build --no-default-features --features sync
+   cargo test --no-default-features --features sync
+   cargo build --examples --no-default-features --features sync
+   ```
+
+3. **All features**:
+   ```bash
+   cargo build --all-features
+   cargo test --all-features
+   cargo build --examples --all-features
    ```
 
 This script runs all the same checks that CI will run.
